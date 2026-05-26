@@ -75,11 +75,13 @@ def train_random_forest(
     fig, ax = plt.subplots(figsize=(10, 8))
     sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
                 xticklabels=SALT_ORDER, yticklabels=SALT_ORDER,
-                ax=ax, linewidths=0.5, linecolor="gray")
+                ax=ax, linewidths=0.5, linecolor="gray",
+                annot_kws={"size": 20, "weight": "bold"})
     ax.set_title("Confusion Matrix - 6-Class Antibiotic Salt Classification",
-                 fontsize=14, fontweight="bold", pad=15)
-    ax.set_ylabel("True Salt Class", fontsize=12)
-    ax.set_xlabel("Predicted Salt Class", fontsize=12)
+                 fontsize=15, fontweight="bold", pad=15)
+    ax.set_ylabel("True Salt Class", fontsize=14, fontweight="bold")
+    ax.set_xlabel("Predicted Salt Class", fontsize=14, fontweight="bold")
+    ax.tick_params(axis="both", labelsize=12)
     plt.xticks(rotation=30, ha="right")
     plt.tight_layout()
     plt.savefig(output_dir / "rf_confusion_matrix.png", dpi=150, bbox_inches="tight")
@@ -152,13 +154,16 @@ def train_mlp(
     print(classification_report(y_test, y_pred))
 
     cm = confusion_matrix(y_test, y_pred, labels=SALT_ORDER)
-    plt.figure(figsize=(9, 7))
+    fig, ax = plt.subplots(figsize=(10, 8))
     sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
-                xticklabels=SALT_ORDER, yticklabels=SALT_ORDER)
-    plt.title("Confusion Matrix: Neural Network (MLP) Classifier",
-              fontsize=14, fontweight="bold")
-    plt.xlabel("Predicted Salt")
-    plt.ylabel("True Salt")
+                xticklabels=SALT_ORDER, yticklabels=SALT_ORDER,
+                ax=ax, linewidths=0.5, linecolor="gray",
+                annot_kws={"size": 20, "weight": "bold"})
+    ax.set_title("Confusion Matrix: Neural Network (MLP) Classifier",
+                 fontsize=15, fontweight="bold", pad=15)
+    ax.set_xlabel("Predicted Salt Class", fontsize=14, fontweight="bold")
+    ax.set_ylabel("True Salt Class", fontsize=14, fontweight="bold")
+    ax.tick_params(axis="both", labelsize=12)
     plt.xticks(rotation=30, ha="right")
     plt.tight_layout()
     plt.savefig(output_dir / "mlp_confusion_matrix.png", dpi=150, bbox_inches="tight")
@@ -212,10 +217,8 @@ def run_pairwise_rf(
     print(f"\n  Total pairwise combinations (6C2): {len(all_pairs)}")
 
     pairwise_results: list[dict] = []
-    n_cols = 3
-    n_rows = (len(all_pairs) + n_cols - 1) // n_cols
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=(18, n_rows * 5))
-    axes_flat = axes.flatten()
+    cm_dir = output_dir / "pairwise_confusion_matrices"
+    cm_dir.mkdir(parents=True, exist_ok=True)
 
     for idx, (salt1, salt2) in enumerate(tqdm(all_pairs, desc="  Pairwise RF")):
         mask = np.array([(y == salt1 or y == salt2) for y in labels])
@@ -248,26 +251,23 @@ def run_pairwise_rf(
         })
 
         cm_pair = confusion_matrix(y_te, y_pred_pair, labels=[salt1, salt2])
-        ax = axes_flat[idx]
+        fig_cm, ax_cm = plt.subplots(figsize=(5, 4))
         sns.heatmap(cm_pair, annot=True, fmt="d", cmap="Blues",
                     xticklabels=[salt1[:6], salt2[:6]],
                     yticklabels=[salt1[:6], salt2[:6]],
-                    ax=ax, linewidths=0.5)
-        ax.set_title(f"{salt1[:6]} vs {salt2[:6]}\nAcc: {acc:.1%}",
-                     fontsize=10, fontweight="bold")
-        ax.set_ylabel("True", fontsize=9)
-        ax.set_xlabel("Predicted", fontsize=9)
+                    ax=ax_cm, linewidths=0.5,
+                    annot_kws={"size": 18, "weight": "bold"})
+        ax_cm.set_title(f"{salt1[:6]} vs {salt2[:6]}\nAcc: {acc:.1%}",
+                        fontsize=11, fontweight="bold")
+        ax_cm.set_ylabel("True", fontsize=11, fontweight="bold")
+        ax_cm.set_xlabel("Predicted", fontsize=11, fontweight="bold")
+        ax_cm.tick_params(axis="both", labelsize=10)
+        plt.tight_layout()
+        fname = f"{idx + 1:02d}_{salt1}_vs_{salt2}.png"
+        fig_cm.savefig(cm_dir / fname, dpi=150, bbox_inches="tight")
+        plt.close(fig_cm)
 
-    for j in range(len(all_pairs), len(axes_flat)):
-        axes_flat[j].set_visible(False)
-
-    plt.suptitle("Confusion Matrices - All 15 Pairwise Antibiotic Salt Classifications",
-                 fontsize=16, fontweight="bold", y=1.01)
-    plt.tight_layout()
-    plt.savefig(output_dir / "pairwise_confusion_matrices.png",
-                dpi=150, bbox_inches="tight")
-    plt.close()
-    print(f"  Saved: {output_dir / 'pairwise_confusion_matrices.png'}")
+    print(f"  Saved 15 individual confusion matrices to: {cm_dir}/")
 
     results_df = pd.DataFrame(pairwise_results)
     results_df = results_df.sort_values("Test_Accuracy", ascending=False).reset_index(drop=True)

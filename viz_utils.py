@@ -23,9 +23,18 @@ SALT_ORDER: list[str] = sorted([
     "azlocillin", "carbenicillin", "oxacillin",
     "penicillin", "pipercilin", "ticarcillin",
 ])
-_TAB20 = plt.cm.tab20(np.linspace(0, 1, len(SALT_ORDER)))
-SALT_COLOR_MAP: dict[str, tuple] = {
-    salt: tuple(_TAB20[i]) for i, salt in enumerate(SALT_ORDER)
+
+# Vibrant, fully opaque, perceptually distinct - same salt = same color everywhere
+_VIBRANT = [
+    "#E41A1C",  # azlocillin    - vivid red
+    "#2166AC",  # carbenicillin - strong blue
+    "#1A9641",  # oxacillin     - strong green
+    "#F97A1F",  # penicillin    - vivid orange
+    "#9013FE",  # pipercilin    - vivid purple
+    "#00897B",  # ticarcillin   - vivid teal
+]
+SALT_COLOR_MAP: dict[str, str] = {
+    salt: _VIBRANT[i] for i, salt in enumerate(SALT_ORDER)
 }
 
 # ---------------------------------------------------------------------------
@@ -58,19 +67,22 @@ def plot_tsne_2d(
     print(f"\n  Running t-SNE 2D (perplexity={perplexity}, n_iter={n_iter})...")
     coords = _run_pca_tsne(features, 2, pca_components, perplexity, n_iter)
 
-    plt.figure(figsize=(12, 8))
+    fig, ax = plt.subplots(figsize=(12, 7))
     for salt in [s for s in SALT_ORDER if s in labels]:
         mask = np.array(labels) == salt
-        plt.scatter(coords[mask, 0], coords[mask, 1],
-                    c=[SALT_COLOR_MAP[salt]], label=salt,
-                    alpha=0.7, s=40, edgecolors="black", linewidth=0.6)
-    plt.title(title, fontsize=16, fontweight="bold")
-    plt.xlabel("t-SNE Component 1", fontsize=12)
-    plt.ylabel("t-SNE Component 2", fontsize=12)
-    plt.legend(title="Antibiotic Salt", loc="best", fontsize=10)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+        ax.scatter(coords[mask, 0], coords[mask, 1],
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=1.0, s=50, edgecolors="black", linewidth=0.5)
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel("t-SNE Component 1", fontsize=14)
+    ax.set_ylabel("t-SNE Component 2", fontsize=14)
+    ax.tick_params(labelsize=12)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.02, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_path}")
     return coords
@@ -88,20 +100,23 @@ def plot_tsne_3d(
     print(f"\n  Running t-SNE 3D (perplexity={perplexity}, n_iter={n_iter})...")
     coords = _run_pca_tsne(features, 3, pca_components, perplexity, n_iter)
 
-    fig = plt.figure(figsize=(14, 10))
+    fig = plt.figure(figsize=(14, 9))
     ax = fig.add_subplot(111, projection="3d")
     for salt in [s for s in SALT_ORDER if s in labels]:
         mask = np.array(labels) == salt
         ax.scatter(coords[mask, 0], coords[mask, 1], coords[mask, 2],
-                   c=[SALT_COLOR_MAP[salt]], label=salt,
-                   alpha=0.7, s=40, edgecolors="black", linewidth=0.4)
-    ax.set_title(title, fontsize=16, fontweight="bold")
-    ax.set_xlabel("t-SNE Component 1", fontsize=10)
-    ax.set_ylabel("t-SNE Component 2", fontsize=10)
-    ax.set_zlabel("t-SNE Component 3", fontsize=10)
-    ax.legend(title="Antibiotic Salt", loc="best", fontsize=9)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=1.0, s=45, edgecolors="black", linewidth=0.4)
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel("t-SNE Comp 1", fontsize=13, labelpad=8)
+    ax.set_ylabel("t-SNE Comp 2", fontsize=13, labelpad=8)
+    ax.set_zlabel("t-SNE Comp 3", fontsize=13, labelpad=8)
+    ax.tick_params(labelsize=11)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.08, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_path}")
     return coords
@@ -114,19 +129,22 @@ def plot_tsne_from_coords(
     output_path: str | Path,
 ) -> None:
     """Replot using pre-computed 2D t-SNE coordinates - avoids re-running t-SNE."""
-    plt.figure(figsize=(14, 10))
+    fig, ax = plt.subplots(figsize=(12, 7))
     for salt in [s for s in SALT_ORDER if s in labels]:
         mask = np.array(labels) == salt
-        plt.scatter(tsne_coords[mask, 0], tsne_coords[mask, 1],
-                    c=[SALT_COLOR_MAP[salt]], label=salt,
-                    alpha=0.7, s=50, edgecolors="black", linewidth=0.6)
-    plt.title(title, fontsize=16, fontweight="bold")
-    plt.xlabel("t-SNE Component 1", fontsize=12)
-    plt.ylabel("t-SNE Component 2", fontsize=12)
-    plt.legend(title="Antibiotic Salt", loc="best", fontsize=10)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+        ax.scatter(tsne_coords[mask, 0], tsne_coords[mask, 1],
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=1.0, s=50, edgecolors="black", linewidth=0.5)
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel("t-SNE Component 1", fontsize=14)
+    ax.set_ylabel("t-SNE Component 2", fontsize=14)
+    ax.tick_params(labelsize=12)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.02, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_path}")
 
@@ -138,20 +156,23 @@ def plot_tsne_3d_from_coords(
     output_path: str | Path,
 ) -> None:
     """Replot using pre-computed 3D t-SNE coordinates."""
-    fig = plt.figure(figsize=(14, 10))
+    fig = plt.figure(figsize=(14, 9))
     ax = fig.add_subplot(111, projection="3d")
     for salt in [s for s in SALT_ORDER if s in labels]:
         mask = np.array(labels) == salt
         ax.scatter(tsne_coords[mask, 0], tsne_coords[mask, 1], tsne_coords[mask, 2],
-                   c=[SALT_COLOR_MAP[salt]], label=salt,
-                   alpha=0.7, s=50, edgecolors="black", linewidth=0.4)
-    ax.set_title(title, fontsize=16, fontweight="bold")
-    ax.set_xlabel("t-SNE Component 1", fontsize=10)
-    ax.set_ylabel("t-SNE Component 2", fontsize=10)
-    ax.set_zlabel("t-SNE Component 3", fontsize=10)
-    ax.legend(title="Antibiotic Salt", loc="best", fontsize=9)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=1.0, s=45, edgecolors="black", linewidth=0.4)
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel("t-SNE Comp 1", fontsize=13, labelpad=8)
+    ax.set_ylabel("t-SNE Comp 2", fontsize=13, labelpad=8)
+    ax.set_zlabel("t-SNE Comp 3", fontsize=13, labelpad=8)
+    ax.tick_params(labelsize=11)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.08, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_path}")
 
@@ -174,33 +195,36 @@ def plot_mds(
     salts_present = [s for s in SALT_ORDER if s in labels]
     centroids = []
 
-    plt.figure(figsize=(14, 10))
+    fig, ax = plt.subplots(figsize=(13, 7))
     for salt in salts_present:
         mask = np.array(labels) == salt
-        plt.scatter(coords[mask, 0], coords[mask, 1],
-                    c=[SALT_COLOR_MAP[salt]], label=salt,
-                    alpha=0.6, s=50, edgecolors="black", linewidth=0.5)
+        ax.scatter(coords[mask, 0], coords[mask, 1],
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=1.0, s=55, edgecolors="black", linewidth=0.5)
         centroids.append(coords[mask].mean(axis=0))
 
     centroids = np.array(centroids)
     for i in range(len(centroids) - 1):
         dist = np.linalg.norm(centroids[i + 1] - centroids[i])
         mid = (centroids[i] + centroids[i + 1]) / 2
-        plt.plot([centroids[i, 0], centroids[i + 1, 0]],
-                 [centroids[i, 1], centroids[i + 1, 1]],
-                 "r-", linewidth=2, alpha=0.7)
-        plt.annotate(f"d={dist:.1f}", mid, fontsize=9, color="red",
-                     fontweight="bold",
-                     bbox=dict(boxstyle="round", facecolor="white", alpha=0.8))
+        ax.plot([centroids[i, 0], centroids[i + 1, 0]],
+                [centroids[i, 1], centroids[i + 1, 1]],
+                "r-", linewidth=2, alpha=0.8)
+        ax.annotate(f"d={dist:.1f}", mid, fontsize=10, color="red",
+                    fontweight="bold",
+                    bbox=dict(boxstyle="round", facecolor="white", alpha=0.85))
 
-    plt.title("MDS: True Distance Relationships Between Antibiotic Salt Classes",
-              fontsize=15, fontweight="bold")
-    plt.xlabel("MDS Dimension 1", fontsize=12)
-    plt.ylabel("MDS Dimension 2", fontsize=12)
-    plt.legend(title="Antibiotic Salt", loc="best", fontsize=10)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+    ax.set_title("MDS: True Distance Relationships Between Antibiotic Salt Classes",
+                 fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel("MDS Dimension 1", fontsize=14)
+    ax.set_ylabel("MDS Dimension 2", fontsize=14)
+    ax.tick_params(labelsize=12)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.02, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_path}")
 
@@ -261,28 +285,31 @@ def plot_umap(
     salts_present = [s for s in SALT_ORDER if s in labels]
     centroids = []
 
-    plt.figure(figsize=(14, 10))
+    fig, ax = plt.subplots(figsize=(13, 7))
     for salt in salts_present:
         mask = np.array(labels) == salt
-        plt.scatter(coords[mask, 0], coords[mask, 1],
-                    c=[SALT_COLOR_MAP[salt]], label=salt,
-                    alpha=0.6, s=50, edgecolors="white", linewidth=0.5)
+        ax.scatter(coords[mask, 0], coords[mask, 1],
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=1.0, s=55, edgecolors="black", linewidth=0.5)
         centroids.append(coords[mask].mean(axis=0))
 
     centroids = np.array(centroids)
     for i, salt in enumerate(salts_present):
-        plt.annotate(salt[:5], centroids[i], fontsize=9, fontweight="bold",
-                     ha="center",
-                     bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.7))
+        ax.annotate(salt[:5], centroids[i], fontsize=10, fontweight="bold",
+                    ha="center",
+                    bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.85))
 
-    plt.title("UMAP - Antibiotic Salt Classes (Meaningful Inter-Class Distances)",
-              fontsize=16, fontweight="bold")
-    plt.xlabel("UMAP Component 1", fontsize=12)
-    plt.ylabel("UMAP Component 2", fontsize=12)
-    plt.legend(title="Antibiotic Salt", loc="best", fontsize=10)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+    ax.set_title("UMAP - Antibiotic Salt Classes (Meaningful Inter-Class Distances)",
+                 fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel("UMAP Component 1", fontsize=14)
+    ax.set_ylabel("UMAP Component 2", fontsize=14)
+    ax.tick_params(labelsize=12)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.02, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_path}")
 
@@ -321,44 +348,50 @@ def plot_lda(
     var = lda.explained_variance_ratio_
 
     # LD1 vs LD2
-    plt.figure(figsize=(14, 10))
+    fig, ax = plt.subplots(figsize=(13, 7))
     for salt in salts_present:
         mask = np.array(labels) == salt
-        plt.scatter(coords[mask, 0], coords[mask, 1],
-                    c=[SALT_COLOR_MAP[salt]], label=salt,
-                    alpha=0.7, s=60, edgecolors="black", linewidth=0.8)
+        ax.scatter(coords[mask, 0], coords[mask, 1],
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=1.0, s=65, edgecolors="black", linewidth=0.7)
     var2 = var[1] if len(var) > 1 else 0.0
-    plt.title("LDA: Supervised Antibiotic Salt Class Separation (LD1 vs LD2)",
-              fontsize=15, fontweight="bold")
-    plt.xlabel(f"LD1 ({var[0]:.1%} variance)", fontsize=12)
-    plt.ylabel(f"LD2 ({var2:.1%} variance)", fontsize=12)
-    plt.legend(title="Antibiotic Salt", loc="best", fontsize=10)
-    plt.grid(True, alpha=0.3)
-    plt.axhline(0, color="black", linewidth=0.5, alpha=0.5)
-    plt.axvline(0, color="black", linewidth=0.5, alpha=0.5)
-    plt.tight_layout()
-    plt.savefig(output_dir / "lda_ld1_ld2.png", dpi=150, bbox_inches="tight")
+    ax.set_title("LDA: Supervised Antibiotic Salt Class Separation (LD1 vs LD2)",
+                 fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel(f"LD1 ({var[0]:.1%} variance)", fontsize=14)
+    ax.set_ylabel(f"LD2 ({var2:.1%} variance)", fontsize=14)
+    ax.tick_params(labelsize=12)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.02, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    ax.grid(True, alpha=0.3)
+    ax.axhline(0, color="black", linewidth=0.5, alpha=0.5)
+    ax.axvline(0, color="black", linewidth=0.5, alpha=0.5)
+    fig.tight_layout()
+    fig.savefig(output_dir / "lda_ld1_ld2.png", dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_dir / 'lda_ld1_ld2.png'}")
 
     # LD1 vs LD3
     if coords.shape[1] >= 3:
-        plt.figure(figsize=(14, 10))
+        fig, ax = plt.subplots(figsize=(13, 7))
         for salt in salts_present:
             mask = np.array(labels) == salt
-            plt.scatter(coords[mask, 0], coords[mask, 2],
-                        c=[SALT_COLOR_MAP[salt]], label=salt,
-                        alpha=0.7, s=60, edgecolors="black", linewidth=0.8)
-        plt.title("LDA: Supervised Antibiotic Salt Class Separation (LD1 vs LD3)",
-                  fontsize=15, fontweight="bold")
-        plt.xlabel(f"LD1 ({var[0]:.1%} variance)", fontsize=12)
-        plt.ylabel(f"LD3 ({var[2]:.1%} variance)", fontsize=12)
-        plt.legend(title="Antibiotic Salt", loc="best", fontsize=10)
-        plt.grid(True, alpha=0.3)
-        plt.axhline(0, color="black", linewidth=0.5, alpha=0.5)
-        plt.axvline(0, color="black", linewidth=0.5, alpha=0.5)
-        plt.tight_layout()
-        plt.savefig(output_dir / "lda_ld1_ld3.png", dpi=150, bbox_inches="tight")
+            ax.scatter(coords[mask, 0], coords[mask, 2],
+                       c=SALT_COLOR_MAP[salt], label=salt,
+                       alpha=1.0, s=65, edgecolors="black", linewidth=0.7)
+        ax.set_title("LDA: Supervised Antibiotic Salt Class Separation (LD1 vs LD3)",
+                     fontsize=16, fontweight="bold", pad=12)
+        ax.set_xlabel(f"LD1 ({var[0]:.1%} variance)", fontsize=14)
+        ax.set_ylabel(f"LD3 ({var[2]:.1%} variance)", fontsize=14)
+        ax.tick_params(labelsize=12)
+        ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.02, 1), loc="upper left",
+                  fontsize=13, title_fontsize=13, markerscale=1.4,
+                  frameon=True, borderpad=0.8, edgecolor="gray")
+        ax.grid(True, alpha=0.3)
+        ax.axhline(0, color="black", linewidth=0.5, alpha=0.5)
+        ax.axvline(0, color="black", linewidth=0.5, alpha=0.5)
+        fig.tight_layout()
+        fig.savefig(output_dir / "lda_ld1_ld3.png", dpi=150, bbox_inches="tight")
         plt.close()
         print(f"  Saved: {output_dir / 'lda_ld1_ld3.png'}")
 
@@ -418,36 +451,39 @@ def plot_centroid_overlay(
         tsne_clean[np.array(labels) == s].mean(axis=0) for s in salts_present
     ])
 
-    plt.figure(figsize=(14, 10))
+    fig, ax = plt.subplots(figsize=(13, 7))
     for salt in salts_present:
         mask = np.array(labels) == salt
-        plt.scatter(tsne_clean[mask, 0], tsne_clean[mask, 1],
-                    c=[SALT_COLOR_MAP[salt]], label=salt,
-                    alpha=0.4, s=30, edgecolors="none")
+        ax.scatter(tsne_clean[mask, 0], tsne_clean[mask, 1],
+                   c=SALT_COLOR_MAP[salt], label=salt,
+                   alpha=0.65, s=35, edgecolors="none")
 
     for i, salt in enumerate(salts_present):
-        plt.scatter(centroids[i, 0], centroids[i, 1],
-                    c=[SALT_COLOR_MAP[salt]], s=250, zorder=10,
-                    edgecolors="black", linewidth=2, marker="*")
-        plt.annotate(salt, xy=centroids[i], xytext=(0, 14),
-                     textcoords="offset points", ha="center", va="bottom",
-                     fontsize=10, fontweight="bold",
-                     bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
-                               alpha=0.8, edgecolor="gray"))
+        ax.scatter(centroids[i, 0], centroids[i, 1],
+                   c=SALT_COLOR_MAP[salt], s=280, zorder=10,
+                   edgecolors="black", linewidth=2, marker="*")
+        ax.annotate(salt, xy=centroids[i], xytext=(0, 14),
+                    textcoords="offset points", ha="center", va="bottom",
+                    fontsize=11, fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
+                              alpha=0.85, edgecolor="gray"))
 
     for i in range(len(centroids)):
         for j in range(i + 1, len(centroids)):
-            plt.plot([centroids[i, 0], centroids[j, 0]],
-                     [centroids[i, 1], centroids[j, 1]],
-                     "k--", linewidth=0.5, alpha=0.25)
+            ax.plot([centroids[i, 0], centroids[j, 0]],
+                    [centroids[i, 1], centroids[j, 1]],
+                    "k--", linewidth=0.5, alpha=0.25)
 
-    plt.title("t-SNE Cluster Map: Antibiotic Salt Classes with Centroids",
-              fontsize=15, fontweight="bold")
-    plt.xlabel("t-SNE Component 1", fontsize=12)
-    plt.ylabel("t-SNE Component 2", fontsize=12)
-    plt.legend(title="Antibiotic Salt", loc="best", fontsize=10)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+    ax.set_title("t-SNE Cluster Map: Antibiotic Salt Classes with Centroids",
+                 fontsize=16, fontweight="bold", pad=12)
+    ax.set_xlabel("t-SNE Component 1", fontsize=14)
+    ax.set_ylabel("t-SNE Component 2", fontsize=14)
+    ax.tick_params(labelsize=12)
+    ax.legend(title="Antibiotic Salt", bbox_to_anchor=(1.02, 1), loc="upper left",
+              fontsize=13, title_fontsize=13, markerscale=1.4,
+              frameon=True, borderpad=0.8, edgecolor="gray")
+    ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Saved: {output_path}")

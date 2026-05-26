@@ -34,7 +34,7 @@ from feature_extractor import (
     build_resnet_extractor, extract_features, select_top_features,
 )
 from ood_detection import run_ood_detection
-from outlier_removal import compute_initial_tsne, remove_outliers_dbscan
+from outlier_removal import compute_initial_tsne, compute_initial_tsne_3d, remove_outliers_dbscan
 from viz_utils import (
     compute_cluster_metrics, plot_centroid_overlay, plot_lda, plot_mds,
     plot_tsne_2d, plot_tsne_3d, plot_tsne_3d_from_coords,
@@ -119,6 +119,17 @@ def main() -> None:
             tsne_before, labels,
             "t-SNE 2D - Antibiotic Salt Classes (Before Outlier Removal)",
             output_dir / "tsne_before_dbscan_2d.png",
+        )
+        tsne_before_3d = compute_initial_tsne_3d(
+            features,
+            pca_components=PCA_COMPONENTS_TSNE,
+            perplexity=TSNE_PERPLEXITY,
+            n_iter=TSNE_ITERATIONS,
+        )
+        plot_tsne_3d_from_coords(
+            tsne_before_3d, labels,
+            "t-SNE 3D - Antibiotic Salt Classes (Before Outlier Removal)",
+            output_dir / "tsne_before_dbscan_3d.png",
         )
 
     # ------------------------------------------------------------------ #

@@ -9,6 +9,7 @@ from pathlib import Path
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
+from viz_utils import SALT_COLOR_MAP
 
 
 def load_images_from_zips(
@@ -72,22 +73,24 @@ def plot_class_distribution(
     salts_sorted = sorted(counts.keys())
     values = [counts[s] for s in salts_sorted]
 
-    fig, ax = plt.subplots(figsize=(10, 5))
+    bar_colors = [SALT_COLOR_MAP.get(s, "#888888") for s in salts_sorted]
+    fig, ax = plt.subplots(figsize=(10, 6))
     bars = ax.bar(
         salts_sorted, values,
-        color=plt.cm.tab10(np.linspace(0, 1, len(salt_list))),
+        color=bar_colors,
         edgecolor="black", linewidth=0.8,
     )
     for bar, v in zip(bars, values):
         ax.text(
             bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.5,
-            str(v), ha="center", va="bottom", fontsize=11, fontweight="bold",
+            str(v), ha="center", va="bottom", fontsize=13, fontweight="bold",
         )
     ax.set_title("Class Distribution - Antibiotic Salt Images (1 mM)",
-                 fontsize=14, fontweight="bold")
-    ax.set_xlabel("Antibiotic Salt", fontsize=12)
-    ax.set_ylabel("Number of Images", fontsize=12)
-    ax.set_ylim(0, max(values) + 10)
+                 fontsize=15, fontweight="bold", pad=12)
+    ax.set_xlabel("Antibiotic Salt", fontsize=14)
+    ax.set_ylabel("Number of Images", fontsize=14)
+    ax.tick_params(axis="both", labelsize=12)
+    ax.set_ylim(0, max(values) + 12)
     plt.xticks(rotation=15)
     plt.tight_layout()
     plt.savefig(output_path, dpi=150, bbox_inches="tight")

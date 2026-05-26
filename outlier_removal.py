@@ -37,6 +37,26 @@ def compute_initial_tsne(
     return tsne.fit_transform(features_pca)
 
 
+def compute_initial_tsne_3d(
+    features: np.ndarray,
+    pca_components: int = 50,
+    perplexity: int = 30,
+    n_iter: int = 1000,
+) -> np.ndarray:
+    """PCA -> t-SNE (3D) on the full (pre-DBSCAN) feature matrix (visualisation only).
+
+    Returns
+    -------
+    tsne_coords : ndarray, shape (N, 3)
+    """
+    print(f"\n  Running initial t-SNE 3D (perplexity={perplexity}, n_iter={n_iter})...")
+    pca = PCA(n_components=min(pca_components, features.shape[1]), random_state=42)
+    features_pca = pca.fit_transform(features)
+    tsne = TSNE(n_components=3, perplexity=perplexity, max_iter=n_iter,
+                random_state=42, method="exact")
+    return tsne.fit_transform(features_pca)
+
+
 def remove_outliers_dbscan(
     features: np.ndarray,
     labels: list[str],
@@ -48,7 +68,7 @@ def remove_outliers_dbscan(
 ) -> tuple[np.ndarray, list[str], int]:
     """Keep all non-noise points (cluster_label != -1) from each salt class.
 
-    DBSCAN runs in PCA space (standardised, 10 components) — fully deterministic
+    DBSCAN runs in PCA space (standardised, 10 components) - fully deterministic
     and independent of t-SNE layout, so the cleaned dataset is identical every run.
 
     Returns

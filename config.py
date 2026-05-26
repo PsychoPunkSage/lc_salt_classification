@@ -18,7 +18,7 @@ PIXEL_NORM   = 255.0
 
 # Feature extraction
 BATCH_SIZE     = 32
-N_TOP_FEATURES = 400   # SelectKBest k — tuned for MLP peak accuracy
+N_TOP_FEATURES = 400   # SelectKBest k - tuned for MLP peak accuracy
 
 # Dimensionality reduction
 PCA_COMPONENTS_TSNE = 50
